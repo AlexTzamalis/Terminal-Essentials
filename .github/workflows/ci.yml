@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: PSScriptAnalyzer
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force
+          $issues = Invoke-ScriptAnalyzer -Path . -Recurse -Settings ./PSScriptAnalyzerSettings.psd1
+          $issues | Format-Table ScriptName, Line, RuleName, Message -AutoSize -Wrap
+          if ($issues) { exit 1 }
+      - name: App catalog
+        shell: pwsh
+        run: |
+          $apps = @((Get-Content config/apps.json -Raw | ConvertFrom-Json).apps)
+          $bad = $apps | Where-Object { -not ($_.key -and $_.name -and $_.category -and $_.winget -and $_.detect -and $_.description) }
+          if ($bad) { throw "Entries missing fields: $($bad.key -join ', ')" }
+          $dupes = $apps | Group-Object key | Where-Object Count -gt 1
+          if ($dupes) { throw "Duplicate keys: $($dupes.Name -join ', ')" }
+          foreach ($a in $apps) { [void][regex]::new($a.detect) }
+          "$($apps.Count) apps OK"
+
+  sandbox:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        shell: [pwsh, powershell]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dry run in a sandbox folder (${{ matrix.shell }})
+        shell: ${{ matrix.shell }}
+        run: ./install.ps1 -SandboxRoot "$env:RUNNER_TEMP\sandbox" -All -Yes -Apps 7zip,vscode
