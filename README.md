@@ -24,13 +24,13 @@ irm https://raw.githubusercontent.com/AlexTzamalis/Terminal-Essentials/main/inst
 
 No terminal? Download **`setup.cmd`** from the [latest release](https://github.com/AlexTzamalis/Terminal-Essentials/releases/latest) and double-click it.
 
-A menu lets you pick what to set up. Anything already installed and up to date is left alone, so it is safe to run again.
+Pick what you want, check the list of what it found on your PC, then confirm. Anything already installed is left alone, so it is safe to run again.
 
 ## What you get
 
 | | |
 |---|---|
-| **Apps** | Brave, Chrome, Firefox, Discord, 7-Zip, ShareX, VLC, Steam, VS Code, Visual Studio 2026, JetBrains Toolbox. You pick which ones. |
+| **Apps** | Brave, Chrome, Firefox, Discord, 7-Zip, ShareX, VLC, Steam, VS Code, Visual Studio 2026, JetBrains Toolbox, Python 3.15 and 3.7. You pick which ones. |
 | **Terminal** | Catppuccin theme, Nerd Font, Starship prompt, project folders in the new-tab menu, fzf, zoxide, eza, bat, ripgrep, fd, lazygit |
 | **Git** | Git, GitHub CLI, delta diffs, sensible defaults |
 | **Claude Code** | Claude Code with a status line, desktop notifications and a `/commit` command |
@@ -56,7 +56,8 @@ All options, app keys and pinning a version: [docs/options.md](docs/options.md)
 
 ## Safe by default
 
-- Checks versions first. It installs or upgrades only what is missing or too old.
+- Looks first. It lists what is already installed, with versions and paths, and asks before changing anything.
+- Never installs over an existing copy. Apps you already have are skipped, and tools installed some other way are left alone.
 - Backs up every file it changes as `*.bak-<timestamp>`. See [undo](docs/configuration.md#undo).
 - Installs from official sources only: winget, Scoop and the PowerShell Gallery.
 - `-SandboxRoot <folder>` writes every config into a test folder and installs nothing.

@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="814" height="450" viewBox="0 0 814 450" role="img" aria-label="Terminal Essentials app picker">
+<svg xmlns="http://www.w3.org/2000/svg" width="814" height="494" viewBox="0 0 814 494" role="img" aria-label="Terminal Essentials app picker">
 <rect width="100%" height="100%" rx="10" fill="#1E1E2E"/>
 <path d="M0 10a10 10 0 0 1 10-10h794a10 10 0 0 1 10 10v24H0z" fill="#181825"/>
 <rect x="12" y="6" width="190" height="28" rx="6" fill="#1E1E2E"/>
 <text x="28" y="25" font-family="Segoe UI, system-ui, sans-serif" font-size="13" fill="#CDD6F4">PowerShell</text>
 <text x="716" y="23" font-family="Segoe UI, system-ui, sans-serif" font-size="14" fill="#6C7086" letter-spacing="22">&#8211;&#9633;&#215;</text>
 <g font-family="Cascadia Mono, Cascadia Code, Consolas, ui-monospace, monospace" font-size="14">
-<text x="24.0" y="68" fill="#F5C2E7">&#160;&#160;Terminal&#160;Essentials&#160;v1.0.0</text>
+<text x="24.0" y="68" fill="#F5C2E7">&#160;&#160;Terminal&#160;Essentials&#160;v1.1.0</text>
 <text x="24.0" y="90" fill="#6C7086">&#160;&#160;Set&#160;up&#160;a&#160;Windows&#160;PC:&#160;apps,&#160;PowerShell&#160;7,&#160;Windows&#160;Terminal,&#160;Git&#160;and&#160;Claude&#160;Code</text>
 <text x="24.0" y="134" fill="#CDD6F4">&#160;&#160;Which&#160;apps&#160;should&#160;be&#160;installed?</text>
 <text x="24.0" y="156" fill="#6C7086">&#160;&#160;Up/Down&#160;move&#160;&#160;&#160;Space&#160;toggle&#160;&#160;&#160;A&#160;all/none&#160;&#160;&#160;Enter&#160;continue&#160;&#160;&#160;Esc&#160;skip&#160;apps</text>
@@ -20,4 +20,6 @@
 <text x="24.0" y="376" fill="#CDD6F4">&#160;&#160;&#160;[x]&#160;VS&#160;Code&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Dev&#160;&#160;&#160;&#160;&#160;&#160;code&#160;editor</text>
 <text x="24.0" y="398" fill="#6C7086">&#160;&#160;&#160;[&#160;]&#160;Visual&#160;Studio&#160;2026&#160;&#160;Dev&#160;&#160;&#160;&#160;&#160;&#160;Community&#160;edition,&#160;pick&#160;workloads&#160;in&#160;its&#160;installer</text>
 <text x="24.0" y="420" fill="#6C7086">&#160;&#160;&#160;[&#160;]&#160;JetBrains&#160;Toolbox&#160;&#160;&#160;Dev&#160;&#160;&#160;&#160;&#160;&#160;installs&#160;and&#160;updates&#160;IntelliJ,&#160;Rider,&#160;PyCharm&#160;and&#160;more</text>
+<text x="24.0" y="442" fill="#CDD6F4">&#160;&#160;&#160;[x]&#160;Python&#160;3.15&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Dev&#160;&#160;&#160;&#160;&#160;&#160;latest&#160;Python&#160;with&#160;pip&#160;and&#160;the&#160;py&#160;launcher</text>
+<text x="24.0" y="464" fill="#6C7086">&#160;&#160;&#160;[&#160;]&#160;Python&#160;3.7&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Dev&#160;&#160;&#160;&#160;&#160;&#160;for&#160;old&#160;projects&#160;only,&#160;no&#160;security&#160;fixes&#160;since&#160;2023</text>
 </g></svg>

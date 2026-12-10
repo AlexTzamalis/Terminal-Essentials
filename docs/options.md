@@ -5,7 +5,7 @@
 | `-Components <list>` | Pick parts without the menu: `PowerShell`, `Terminal`, `Git`, `Claude`, `Apps` |
 | `-Apps <list>` | Apps to install, by key (see below). Adds the Apps part on its own. |
 | `-All` | Every part, no menu. Apps are only installed when listed with `-Apps`. |
-| `-Yes` | Ask nothing. On its own it means every part. |
+| `-Yes` | Ask nothing, including the final "Continue?". On its own it means every part. |
 | `-SkipInstall` | Only check versions and write configs. Installs nothing. |
 | `-SandboxRoot <folder>` | Dry run: write every config into this folder and install nothing. |
 | `-Ref <branch or tag>` | Version to download when started from the one-liner (default `main`) |
@@ -27,15 +27,19 @@ The installer exits with code `1` if any step failed, so you can use it in scrip
 | `vscode` | VS Code | `Microsoft.VisualStudioCode` |
 | `visualstudio` | Visual Studio 2026 Community | `Microsoft.VisualStudio.Community` |
 | `jetbrains` | JetBrains Toolbox | `JetBrains.Toolbox` |
+| `python` | Python 3.15 | `Python.Python.3.15` |
+| `python37` | Python 3.7 (end of life) | `Python.Python.3.7` |
 
 The winget ID also works as a key. Visual Studio installs without workloads, so add them afterwards in the Visual Studio Installer. JetBrains Toolbox installs and updates any JetBrains IDE.
+
+**Python:** both versions can sit side by side, and `py -3.15` or `py -3.7` picks one. Python 3.15 goes on PATH only if this PC has no Python yet, so an existing `python` command keeps working as before. Python 3.7 never goes on PATH and never replaces a newer `py` launcher. Only pick 3.7 for old projects that need it, because it gets no security fixes.
 
 ## Pin a version
 
 The one-liner always starts from `main`. To run a specific release:
 
 ```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/AlexTzamalis/Terminal-Essentials/main/install.ps1))) -Ref v1.0.0
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/AlexTzamalis/Terminal-Essentials/main/install.ps1))) -Ref v1.1.0
 ```
 
 ## Minimum versions
