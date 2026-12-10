@@ -34,11 +34,11 @@ jobs:
 
   sandbox:
     runs-on: windows-latest
-    strategy:
-      matrix:
-        shell: [pwsh, powershell]
     steps:
       - uses: actions/checkout@v4
-      - name: Dry run in a sandbox folder (${{ matrix.shell }})
-        shell: ${{ matrix.shell }}
-        run: ./install.ps1 -SandboxRoot "$env:RUNNER_TEMP\sandbox" -All -Yes -Apps 7zip,vscode
+      - name: Dry run in a sandbox folder (PowerShell 7)
+        shell: pwsh
+        run: ./install.ps1 -SandboxRoot "$env:RUNNER_TEMP\sandbox7" -All -Yes -Apps 7zip,vscode
+      - name: Dry run in a sandbox folder (Windows PowerShell 5.1)
+        shell: powershell
+        run: ./install.ps1 -SandboxRoot "$env:RUNNER_TEMP\sandbox5" -All -Yes -Apps 7zip,vscode
