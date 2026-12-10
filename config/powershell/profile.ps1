@@ -253,7 +253,7 @@ function cheats {
     $h = "$e[1;38;2;203;166;247m"; $k = "$e[38;2;137;180;250m"; $d = "$e[38;2;166;173;200m"; $r = "$e[0m"
     $sections = [ordered]@{
         'Folders' = @(
-            @('go', 'menu of your project folders (Ctrl+G)'), @('go cpp voxel', 'jump to bookmark / subfolder'),
+            @('go', 'menu of your project folders (Ctrl+G)'), @('go web docs', 'jump to bookmark / subfolder'),
             @('go add <name>', 'bookmark current folder'), @('z <word>', 'jump to a folder you visited before'),
             @('zi', 'pick from visited folders'), @('Alt+C', 'fuzzy pick a subfolder'), @('.. / ...', 'up one / two'),
             @('mkcd <dir>', 'create folder and enter it'), @('o', 'open in Explorer'))

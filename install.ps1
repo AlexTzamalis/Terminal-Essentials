@@ -71,7 +71,7 @@ if (-not $PSCommandPath -and -not $Stage2) {
             }
         }
         if (-not $dir -or -not (Test-Path (Join-Path $dir.FullName 'install.ps1'))) {
-            Write-Host "  Could not download $owner/$repo. If it is private: install GitHub CLI, run 'gh auth login', then try again." -ForegroundColor Red
+            Write-Host "  Could not download $owner/$repo. Check your internet connection and try again." -ForegroundColor Red
             return
         }
         Get-ChildItem $dir.FullName -Recurse -File | Unblock-File
@@ -360,13 +360,13 @@ function Get-Payload {
         $dir = Get-ChildItem $tmp -Directory | Select-Object -First 1
     } catch {
         if (Find-Exe gh) {
-            Write-Info 'Public download failed, trying the GitHub CLI (private repo)'
+            Write-Info 'Download failed, trying the GitHub CLI'
             & gh repo clone "$RepoOwner/$RepoName" (Join-Path $tmp 'repo') -- --depth 1 --branch $Ref 2>&1 | Out-Null
             $dir = Get-Item (Join-Path $tmp 'repo') -ErrorAction SilentlyContinue
         }
     }
     if (-not $dir -or -not (Test-Path (Join-Path $dir.FullName 'config'))) {
-        throw "Could not download $RepoOwner/$RepoName. If the repo is private: install GitHub CLI, run 'gh auth login', then try again."
+        throw "Could not download $RepoOwner/$RepoName. Check your internet connection and try again."
     }
     Get-ChildItem $dir.FullName -Recurse -File | Unblock-File
     $dir.FullName
