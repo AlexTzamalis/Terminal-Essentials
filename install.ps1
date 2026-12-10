@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-    Terminal Essentials: one command to set up PowerShell 7, Windows Terminal, CLI tools, Git and Claude Code.
+    Terminal Essentials: set up a new Windows PC in one command. Apps, PowerShell 7,
+    Windows Terminal, CLI tools, Git and Claude Code.
 
 .DESCRIPTION
     Shows a menu to pick what to set up, checks what is already installed (and its version),
@@ -13,25 +14,34 @@
 .EXAMPLE
     .\install.ps1 -Components Terminal,Git -Yes
 
+.EXAMPLE
+    .\install.ps1 -Apps brave,7zip,vscode -Yes
+
 .PARAMETER Components
-    Pick without the menu: PowerShell, Terminal, Git, Claude (comma separated).
+    Pick without the menu: PowerShell, Terminal, Git, Claude, Apps (comma separated).
+.PARAMETER Apps
+    Apps to install, by key from config/apps.json (comma separated). Implies the Apps component.
 .PARAMETER All
-    Everything, no menu.
+    Every component, no menu. Apps are only installed when listed with -Apps.
 .PARAMETER Yes
     Don't ask anything (use defaults). Without -Components this means everything.
 .PARAMETER SkipInstall
     Only check versions and write configs. Installs and upgrades nothing.
 .PARAMETER SandboxRoot
     Testing: write every config into this folder instead of the real locations (implies -SkipInstall).
+.PARAMETER Ref
+    Branch or tag to download when started with irm | iex (default: main), e.g. v1.0.0.
 #>
 [CmdletBinding()]
 param(
     [string[]]$Components,
+    [string[]]$Apps,
     [switch]$All,
     [switch]$Yes,
     [switch]$SkipInstall,
     [string]$SandboxRoot,
-    [string]$Branch = 'main',
+    [Alias('Branch')]
+    [string]$Ref = 'main',
     [switch]$Stage2,
     [string]$Root,
     [string]$Stage1Note
@@ -51,12 +61,12 @@ if (-not $PSCommandPath -and -not $Stage2) {
         Write-Host "  Downloading $owner/$repo ..." -ForegroundColor DarkGray
         $dir = $null
         try {
-            Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/$owner/$repo/zip/refs/heads/$Branch" -OutFile "$tmp\repo.zip"
+            Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/$owner/$repo/zip/$Ref" -OutFile "$tmp\repo.zip"
             Expand-Archive -Path "$tmp\repo.zip" -DestinationPath $tmp -Force
             $dir = Get-ChildItem $tmp -Directory | Select-Object -First 1
         } catch {
             if (Get-Command gh -ErrorAction SilentlyContinue) {
-                & gh repo clone "$owner/$repo" "$tmp\repo" -- --depth 1 --branch $Branch 2>&1 | Out-Null
+                & gh repo clone "$owner/$repo" "$tmp\repo" -- --depth 1 --branch $Ref 2>&1 | Out-Null
                 $dir = Get-Item "$tmp\repo" -ErrorAction SilentlyContinue
             }
         }
@@ -67,11 +77,12 @@ if (-not $PSCommandPath -and -not $Stage2) {
         Get-ChildItem $dir.FullName -Recurse -File | Unblock-File
         $fwd = @()
         if ($Components) { $fwd += '-Components'; $fwd += ($Components -join ',') }
+        if ($Apps) { $fwd += '-Apps'; $fwd += ($Apps -join ',') }
         if ($All) { $fwd += '-All' }
         if ($Yes) { $fwd += '-Yes' }
         if ($SkipInstall) { $fwd += '-SkipInstall' }
         if ($SandboxRoot) { $fwd += '-SandboxRoot'; $fwd += $SandboxRoot }
-        if ($Branch -ne 'main') { $fwd += '-Branch'; $fwd += $Branch }
+        if ($Ref -ne 'main') { $fwd += '-Ref'; $fwd += $Ref }
         $exe = (Get-Process -Id $PID).Path
         & $exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $dir.FullName 'install.ps1') @fwd
     }
@@ -83,9 +94,10 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
+$TEVersion = '1.0.0'
 $RepoOwner = 'AlexTzamalis'
 $RepoName = 'Terminal-Essentials'
-$ComponentNames = @('PowerShell', 'Terminal', 'Git', 'Claude')
+$ComponentNames = @('PowerShell', 'Terminal', 'Git', 'Claude', 'Apps')
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 if ($SandboxRoot) { $SkipInstall = $true }
 
@@ -166,8 +178,9 @@ function Invoke-Winget([string]$Id, [switch]$Upgrade) {
     $verb = 'install'
     if ($Upgrade) { $verb = 'upgrade' }
     Write-Info "winget $verb $Id"
-    & winget $verb --id $Id -e --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Out-Null
+    & winget $verb --id $Id -e --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Out-Null
     $code = $LASTEXITCODE
+    $script:LastWingetCode = $code
     Update-SessionPath
     # 0 ok, -1978335189 no newer version, -1978335135 already installed
     return ($code -eq 0 -or $code -eq -1978335189 -or $code -eq -1978335135)
@@ -339,16 +352,16 @@ function Get-Payload {
     $tmp = Join-Path ([IO.Path]::GetTempPath()) "terminal-essentials-$Stamp"
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
     $dir = $null
-    Write-Info "Downloading $RepoOwner/$RepoName ($Branch)"
+    Write-Info "Downloading $RepoOwner/$RepoName ($Ref)"
     try {
         $zip = Join-Path $tmp 'repo.zip'
-        Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/$RepoOwner/$RepoName/zip/refs/heads/$Branch" -OutFile $zip
+        Invoke-WebRequest -UseBasicParsing -Uri "https://codeload.github.com/$RepoOwner/$RepoName/zip/$Ref" -OutFile $zip
         Expand-Archive -Path $zip -DestinationPath $tmp -Force -ErrorAction Stop
         $dir = Get-ChildItem $tmp -Directory | Select-Object -First 1
     } catch {
         if (Find-Command gh) {
             Write-Info 'Public download failed, trying the GitHub CLI (private repo)'
-            & gh repo clone "$RepoOwner/$RepoName" (Join-Path $tmp 'repo') -- --depth 1 --branch $Branch 2>&1 | Out-Null
+            & gh repo clone "$RepoOwner/$RepoName" (Join-Path $tmp 'repo') -- --depth 1 --branch $Ref 2>&1 | Out-Null
             $dir = Get-Item (Join-Path $tmp 'repo') -ErrorAction SilentlyContinue
         }
     }
@@ -377,7 +390,77 @@ function Get-ComponentStatus {
     $s.Terminal = if ($wt) { "Windows Terminal $wt" } else { 'Windows Terminal not found' }
     $s.Git = if ($git) { "installed $git" } else { 'not installed' }
     $s.Claude = if ($claude) { "installed $claude" } else { 'not installed' }
+    $s.Apps = 'pick them on the next screen'
     $s
+}
+
+# Checkbox list. Items are hashtables: Key, Label, Desc, Status, Checked.
+# Returns an object with Cancelled (Esc pressed) and Picked (keys of the checked items).
+function Show-CheckList([string]$Title, [object[]]$Items, [string]$EscHint = 'cancel') {
+    $checked = @($Items | ForEach-Object { [bool]$_.Checked })
+    $labelWidth = 2 + ($Items | ForEach-Object { $_.Label.Length } | Measure-Object -Maximum).Maximum
+    $pickedKeys = {
+        $k = @()
+        for ($i = 0; $i -lt $Items.Count; $i++) { if ($checked[$i]) { $k += $Items[$i].Key } }
+        , $k
+    }
+
+    $interactive = $true
+    try { if ([Console]::IsInputRedirected) { $interactive = $false } } catch { $interactive = $false }
+    if (-not $interactive) {
+        Write-Host ''
+        Write-Host "  $Title" -ForegroundColor White
+        for ($i = 0; $i -lt $Items.Count; $i++) {
+            $mark = if ($checked[$i]) { '*' } else { ' ' }
+            $state = ''
+            if ($Items[$i].Status) { $state = "  ($($Items[$i].Status))" }
+            Write-Host ("  {0,2}.{1} {2} {3}{4}" -f ($i + 1), $mark, $Items[$i].Label.PadRight($labelWidth), $Items[$i].Desc, $state)
+        }
+        $answer = Read-Host '  Numbers (e.g. 1,2,4), Enter for the ones marked *, 0 for none'
+        if (-not $answer.Trim()) { return [pscustomobject]@{ Cancelled = $false; Picked = (& $pickedKeys) } }
+        $keys = @($answer -split '[,\s]+' | Where-Object { $_ -match '^\d+$' -and [int]$_ -ge 1 -and [int]$_ -le $Items.Count } | ForEach-Object { $Items[[int]$_ - 1].Key })
+        return [pscustomobject]@{ Cancelled = $false; Picked = $keys }
+    }
+
+    $index = 0
+    Write-Host ''
+    Write-Host "  $Title" -ForegroundColor White
+    Write-Host "  Up/Down move   Space toggle   A all/none   Enter continue   Esc $EscHint" -ForegroundColor DarkGray
+    Write-Host ''
+    $top = [Console]::CursorTop
+    $lines = $Items.Count
+    for ($i = 0; $i -lt $lines; $i++) { Write-Host '' }
+    if ([Console]::CursorTop -lt $top + $lines) { $top = [Console]::CursorTop - $lines }
+    try { [Console]::CursorVisible = $false } catch {}
+    try {
+        while ($true) {
+            [Console]::SetCursorPosition(0, $top)
+            $width = [Math]::Max(40, [Console]::WindowWidth - 1)
+            for ($i = 0; $i -lt $Items.Count; $i++) {
+                $box = if ($checked[$i]) { '[x]' } else { '[ ]' }
+                $pointer = if ($i -eq $index) { '>' } else { ' ' }
+                $line = " $pointer $box $($Items[$i].Label.PadRight($labelWidth))$($Items[$i].Desc)"
+                $state = ''
+                if ($Items[$i].Status) { $state = "  ($($Items[$i].Status))" }
+                if ($line.Length + $state.Length -gt $width) { $state = '' }
+                if ($line.Length -gt $width) { $line = $line.Substring(0, $width) }
+                $color = if ($i -eq $index) { 'Cyan' } elseif ($checked[$i]) { 'White' } else { 'DarkGray' }
+                Write-Host $line -ForegroundColor $color -NoNewline
+                Write-Host ($state.PadRight([Math]::Max(0, $width - $line.Length))) -ForegroundColor DarkGray
+            }
+            $k = [Console]::ReadKey($true)
+            switch ($k.Key) {
+                'UpArrow' { $index = ($index - 1 + $Items.Count) % $Items.Count }
+                'DownArrow' { $index = ($index + 1) % $Items.Count }
+                'Spacebar' { $checked[$index] = -not $checked[$index] }
+                'A' { $all = -not (@($checked | Where-Object { $_ }).Count -eq $Items.Count); for ($i = 0; $i -lt $checked.Count; $i++) { $checked[$i] = $all } }
+                'Enter' { return [pscustomobject]@{ Cancelled = $false; Picked = (& $pickedKeys) } }
+                'Escape' { return [pscustomobject]@{ Cancelled = $true; Picked = @() } }
+            }
+        }
+    } finally {
+        try { [Console]::CursorVisible = $true } catch {}
+    }
 }
 
 function Select-Components {
@@ -387,61 +470,52 @@ function Select-Components {
         @{ Key = 'Terminal'; Label = 'Terminal'; Desc = 'theme, Nerd Font, prompt, folder dropdowns, CLI tools, shortcuts' }
         @{ Key = 'Git'; Label = 'Git'; Desc = 'Git + GitHub CLI, nicer diffs, sensible defaults' }
         @{ Key = 'Claude'; Label = 'Claude Code'; Desc = 'Claude Code + status line, notifications, /commit' }
+        @{ Key = 'Apps'; Label = 'Apps'; Desc = 'browsers, Discord, 7-Zip, VS Code, Steam and more' }
     )
-    $checked = @($true, $true, $true, $true)
+    foreach ($it in $items) { $it.Checked = $true; $it.Status = $status[$it.Key] }
+    $r = Show-CheckList 'What should be set up?' $items 'cancel'
+    if ($r.Cancelled) { return @() }
+    $r.Picked
+}
 
-    $interactive = $true
-    try { if ([Console]::IsInputRedirected) { $interactive = $false } } catch { $interactive = $false }
-    if (-not $interactive) {
-        Write-Host ''
-        for ($i = 0; $i -lt $items.Count; $i++) { Write-Host ("  {0}. {1,-13} {2}" -f ($i + 1), $items[$i].Label, $items[$i].Desc) }
-        $answer = Read-Host '  Numbers to install (e.g. 1,2,4) or Enter for all'
-        if (-not $answer.Trim()) { return $ComponentNames }
-        return @($answer -split '[,\s]+' | Where-Object { $_ -match '^\d$' } | ForEach-Object { $items[[int]$_ - 1].Key })
-    }
+# ================================================================== app catalog
+function Get-AppCatalog {
+    $file = Join-Path $Root 'config\apps.json'
+    @((Get-Content -LiteralPath $file -Raw | ConvertFrom-Json).apps)
+}
 
-    $index = 0
-    Write-Host ''
-    Write-Host '  What should be set up?' -ForegroundColor White
-    Write-Host '  Up/Down move   Space toggle   A all/none   Enter start   Esc cancel' -ForegroundColor DarkGray
-    Write-Host ''
-    $top = [Console]::CursorTop
-    $lines = $items.Count
-    for ($i = 0; $i -lt $lines; $i++) { Write-Host '' }
-    if ([Console]::CursorTop -lt $top + $lines) { $top = [Console]::CursorTop - $lines }
-    try { [Console]::CursorVisible = $false } catch {}
-    try {
-        while ($true) {
-            [Console]::SetCursorPosition(0, $top)
-            $width = [Math]::Max(40, [Console]::WindowWidth - 1)
-            for ($i = 0; $i -lt $items.Count; $i++) {
-                $box = if ($checked[$i]) { '[x]' } else { '[ ]' }
-                $pointer = if ($i -eq $index) { '>' } else { ' ' }
-                $line = " $pointer $box {0,-13} {1}" -f $items[$i].Label, $items[$i].Desc
-                $state = "  ($($status[$items[$i].Key]))"
-                if ($line.Length + $state.Length -gt $width) { $state = '' }
-                if ($line.Length -gt $width) { $line = $line.Substring(0, $width) }
-                $color = if ($i -eq $index) { 'Cyan' } elseif ($checked[$i]) { 'White' } else { 'DarkGray' }
-                Write-Host $line -ForegroundColor $color -NoNewline
-                Write-Host ($state.PadRight([Math]::Max(0, $width - $line.Length))) -ForegroundColor DarkGray
-            }
-            $k = [Console]::ReadKey($true)
-            switch ($k.Key) {
-                'UpArrow' { $index = ($index - 1 + $items.Count) % $items.Count }
-                'DownArrow' { $index = ($index + 1) % $items.Count }
-                'Spacebar' { $checked[$index] = -not $checked[$index] }
-                'A' { $all = -not (@($checked | Where-Object { $_ }).Count -eq $items.Count); for ($i = 0; $i -lt $checked.Count; $i++) { $checked[$i] = $all } }
-                'Enter' {
-                    $picked = @()
-                    for ($i = 0; $i -lt $items.Count; $i++) { if ($checked[$i]) { $picked += $items[$i].Key } }
-                    return $picked
-                }
-                'Escape' { return @() }
-            }
-        }
-    } finally {
-        try { [Console]::CursorVisible = $true } catch {}
+# Display names of installed programs (fast: registry only, no winget call).
+function Get-InstalledAppNames {
+    $keys = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*')
+    @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | ForEach-Object { [string]$_.DisplayName })
+}
+
+function Test-AppInstalled([object]$App, [string[]]$Names) {
+    [bool](@($Names | Where-Object { $_ -match $App.detect }).Count)
+}
+
+function ConvertTo-AppList([string[]]$List, [object[]]$Catalog) {
+    $out = @()
+    foreach ($item in @($List -split '[,\s]+' | Where-Object { $_ })) {
+        $app = $Catalog | Where-Object { $_.key -eq $item -or $_.winget -eq $item } | Select-Object -First 1
+        if (-not $app) { throw "Unknown app '$item'. Available: $(($Catalog | ForEach-Object { $_.key }) -join ', ')" }
+        if ($out -notcontains $app.key) { $out += $app.key }
     }
+    $out
+}
+
+function Select-Apps([object[]]$Catalog) {
+    $names = Get-InstalledAppNames
+    $items = @($Catalog | ForEach-Object {
+            $status = ''
+            if (Test-AppInstalled $_ $names) { $status = 'installed' }
+            @{ Key = $_.key; Label = $_.name; Desc = ('{0,-8} {1}' -f $_.category, $_.description); Status = $status; Checked = $false }
+        })
+    $r = Show-CheckList 'Which apps should be installed?' $items 'skip apps'
+    $r.Picked
 }
 
 # ================================================================== PowerShell 7 (stage 1)
@@ -893,6 +967,33 @@ function Invoke-ClaudeComponent([object]$P) {
     }
 }
 
+# ================================================================== Apps component
+function Invoke-AppsComponent([string[]]$AppKeys) {
+    Write-Title 'Apps'
+    if (-not $AppKeys -or -not $AppKeys.Count) { Add-Report 'Apps' 'apps' 'skipped' '(none picked; pass -Apps brave,7zip,...)'; return }
+    $catalog = Get-AppCatalog
+    if (-not $SkipInstall -and -not (Find-Command winget)) {
+        Add-Report 'Apps' 'winget' 'failed' 'not found. Install "App Installer" from the Microsoft Store, then run this again'
+        return
+    }
+    if (-not $SkipInstall -and -not (Test-Admin)) { Write-Info 'Some apps install for all users, so Windows may ask for permission.' }
+    $names = Get-InstalledAppNames
+    $n = 0
+    foreach ($key in $AppKeys) {
+        $n++
+        $app = $catalog | Where-Object { $_.key -eq $key } | Select-Object -First 1
+        if (Test-AppInstalled $app $names) { Add-Report 'Apps' $app.name 'ok' 'already installed'; continue }
+        if ($SkipInstall) { Add-Report 'Apps' $app.name 'warning' 'not installed (-SkipInstall)'; continue }
+        Write-Info "[$n/$($AppKeys.Count)] $($app.name)"
+        $ok = Invoke-Winget $app.winget
+        $names = Get-InstalledAppNames
+        $detail = ''
+        if ($app.PSObject.Properties['note']) { $detail = $app.note }
+        if ($ok -or (Test-AppInstalled $app $names)) { Add-Report 'Apps' $app.name 'installed' $detail }
+        else { Add-Report 'Apps' $app.name 'failed' "winget exit code $($script:LastWingetCode) (try: winget install --id $($app.winget) -e)" }
+    }
+}
+
 # ================================================================== summary
 function Show-Summary {
     Write-Host ''
@@ -908,7 +1009,7 @@ function Show-Summary {
     if ($bad) { Write-Host "  Done with $bad failure(s) and $warn warning(s). Fix those and run the installer again (it's safe to re-run)." -ForegroundColor Yellow }
     elseif ($warn) { Write-Host "  Done with $warn warning(s)." -ForegroundColor Yellow }
     else { Write-Host '  All done.' -ForegroundColor Green }
-    Write-Host '  Next: open a NEW Windows Terminal window, then type  cheats  to see every shortcut.' -ForegroundColor White
+    if ($script:Selected -contains 'Terminal') { Write-Host '  Next: open a NEW Windows Terminal window, then type  cheats  to see every shortcut.' -ForegroundColor White }
     if (Find-Command gh) {
         & gh auth status 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { Write-Host '        GitHub CLI: run  gh auth login' -ForegroundColor White }
@@ -932,6 +1033,7 @@ function Invoke-Stage2 {
     if ($selected -contains 'Terminal') { Invoke-TerminalComponent $P $withClaude }
     if ($selected -contains 'Claude') { Invoke-ClaudeComponent $P }
     if ($selected -contains 'Git' -or $selected -contains 'Terminal') { $script:GitConfigFile = $P.GitConfig; Set-DeltaPager }
+    if ($selected -contains 'Apps') { Invoke-AppsComponent $script:AppKeys }
     Show-Summary
 }
 
@@ -948,23 +1050,42 @@ function ConvertTo-ComponentList([string[]]$List) {
 if ($Stage2) {
     $script:Selected = ConvertTo-ComponentList $Components
     $Root = (Resolve-Path $Root).Path
+    $script:AppKeys = @()
+    if ($Apps) { $script:AppKeys = @(ConvertTo-AppList $Apps (Get-AppCatalog)) }
     Invoke-Stage2
     return
 }
 
 # ---------- stage 1: runs in whatever PowerShell started us
 Write-Host ''
-Write-Host '  Terminal Essentials' -ForegroundColor Magenta
-Write-Host '  PowerShell 7 + Windows Terminal + CLI tools + Git + Claude Code, in one go' -ForegroundColor DarkGray
+Write-Host "  Terminal Essentials v$TEVersion" -ForegroundColor Magenta
+Write-Host '  Set up a Windows PC: apps, PowerShell 7, Windows Terminal, Git and Claude Code' -ForegroundColor DarkGray
 Update-SessionPath
 $Root = Get-Payload
+$catalog = Get-AppCatalog
+$script:AppKeys = @()
+try {
+    if ($Apps) { $script:AppKeys = @(ConvertTo-AppList $Apps $catalog) }
+    if ($Components) { $parsedComponents = @(ConvertTo-ComponentList $Components) }
+} catch {
+    Write-Host "  $($_.Exception.Message)" -ForegroundColor Red
+    return
+}
 
-if ($All -or ($Yes -and -not $Components)) { $script:Selected = $ComponentNames }
-elseif ($Components) { $script:Selected = ConvertTo-ComponentList $Components }
+if ($All) { $script:Selected = $ComponentNames }
+elseif ($Components) { $script:Selected = $parsedComponents }
+elseif ($Apps) { $script:Selected = @('Apps') }
+elseif ($Yes) { $script:Selected = $ComponentNames }
 else { $script:Selected = @(Select-Components) }
+if ($script:AppKeys.Count -and $script:Selected -notcontains 'Apps') { $script:Selected += 'Apps' }
+if ($script:Selected -contains 'Apps' -and -not $script:AppKeys.Count -and -not $Yes -and -not $All) {
+    $script:AppKeys = @(Select-Apps $catalog)
+    if (-not $script:AppKeys.Count) { $script:Selected = @($script:Selected | Where-Object { $_ -ne 'Apps' }) }
+}
 if (-not $script:Selected.Count) { Write-Host '  Nothing selected.' -ForegroundColor Yellow; return }
 Write-Host ''
 Write-Host "  Setting up: $($script:Selected -join ', ')" -ForegroundColor White
+if ($script:AppKeys.Count) { Write-Host "  Apps: $($script:AppKeys -join ', ')" -ForegroundColor White }
 
 # Scripts (profile, scoop) need to be allowed to run for this user.
 if (-not $SandboxRoot) {
@@ -992,6 +1113,7 @@ if ($Yes) { $switches += '-Yes' }
 if ($SkipInstall) { $switches += '-SkipInstall' }
 if ($SandboxRoot) { $switches += '-SandboxRoot'; $switches += $SandboxRoot }
 if ($note) { $switches += '-Stage1Note'; $switches += $note }
+if ($script:AppKeys.Count) { $switches += '-Apps'; $switches += ($script:AppKeys -join ',') }
 if ($pwsh -and $PSVersionTable.PSVersion.Major -lt 7) {
     # Continue inside PowerShell 7 so its modules and profile get set up for it.
     & $pwsh.Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'install.ps1') -Stage2 -Root $Root -Components ($script:Selected -join ',') @switches

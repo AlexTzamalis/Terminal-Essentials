@@ -1,0 +1,15 @@
+{
+  "apps": [
+    { "key": "brave",         "name": "Brave",              "category": "Browser",   "winget": "Brave.Brave",                      "detect": "^Brave$",                        "description": "privacy browser with an ad blocker" },
+    { "key": "chrome",        "name": "Google Chrome",      "category": "Browser",   "winget": "Google.Chrome",                    "detect": "^Google Chrome$",                "description": "Google's browser" },
+    { "key": "firefox",       "name": "Firefox",            "category": "Browser",   "winget": "Mozilla.Firefox",                  "detect": "^Mozilla Firefox",               "description": "Mozilla's browser" },
+    { "key": "discord",       "name": "Discord",            "category": "Chat",      "winget": "Discord.Discord",                  "detect": "^Discord$",                      "description": "voice and text chat" },
+    { "key": "7zip",          "name": "7-Zip",              "category": "Utility",   "winget": "7zip.7zip",                        "detect": "^7-Zip",                         "description": "zip, 7z and rar archives" },
+    { "key": "sharex",        "name": "ShareX",             "category": "Utility",   "winget": "ShareX.ShareX",                    "detect": "^ShareX",                        "description": "screenshots and screen recording" },
+    { "key": "vlc",           "name": "VLC",                "category": "Media",     "winget": "VideoLAN.VLC",                     "detect": "^VLC media player",              "description": "plays any video or audio file" },
+    { "key": "steam",         "name": "Steam",              "category": "Gaming",    "winget": "Valve.Steam",                      "detect": "^Steam$",                        "description": "game store and launcher" },
+    { "key": "vscode",        "name": "VS Code",            "category": "Dev",       "winget": "Microsoft.VisualStudioCode",       "detect": "^Microsoft Visual Studio Code",  "description": "code editor" },
+    { "key": "visualstudio",  "name": "Visual Studio 2026", "category": "Dev",       "winget": "Microsoft.VisualStudio.Community", "detect": "^Visual Studio Community 2026",  "description": "Community edition, pick workloads in its installer", "note": "open Visual Studio Installer to add workloads" },
+    { "key": "jetbrains",     "name": "JetBrains Toolbox",  "category": "Dev",       "winget": "JetBrains.Toolbox",                "detect": "^JetBrains Toolbox",             "description": "installs and updates IntelliJ, Rider, PyCharm and more", "note": "open the Toolbox to pick your IDEs" }
+  ]
+}
