@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="814" height="450" viewBox="0 0 814 450" role="img" aria-label="Terminal Essentials app picker">
+<rect width="100%" height="100%" rx="10" fill="#1E1E2E"/>
+<path d="M0 10a10 10 0 0 1 10-10h794a10 10 0 0 1 10 10v24H0z" fill="#181825"/>
+<rect x="12" y="6" width="190" height="28" rx="6" fill="#1E1E2E"/>
+<text x="28" y="25" font-family="Segoe UI, system-ui, sans-serif" font-size="13" fill="#CDD6F4">PowerShell</text>
+<text x="716" y="23" font-family="Segoe UI, system-ui, sans-serif" font-size="14" fill="#6C7086" letter-spacing="22">&#8211;&#9633;&#215;</text>
+<g font-family="Cascadia Mono, Cascadia Code, Consolas, ui-monospace, monospace" font-size="14">
+<text x="24.0" y="68" fill="#F5C2E7">&#160;&#160;Terminal&#160;Essentials&#160;v1.0.0</text>
+<text x="24.0" y="90" fill="#6C7086">&#160;&#160;Set&#160;up&#160;a&#160;Windows&#160;PC:&#160;apps,&#160;PowerShell&#160;7,&#160;Windows&#160;Terminal,&#160;Git&#160;and&#160;Claude&#160;Code</text>
+<text x="24.0" y="134" fill="#CDD6F4">&#160;&#160;Which&#160;apps&#160;should&#160;be&#160;installed?</text>
+<text x="24.0" y="156" fill="#6C7086">&#160;&#160;Up/Down&#160;move&#160;&#160;&#160;Space&#160;toggle&#160;&#160;&#160;A&#160;all/none&#160;&#160;&#160;Enter&#160;continue&#160;&#160;&#160;Esc&#160;skip&#160;apps</text>
+<text x="24.0" y="200" fill="#CDD6F4">&#160;&#160;&#160;[x]&#160;Brave&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Browser&#160;&#160;privacy&#160;browser&#160;with&#160;an&#160;ad&#160;blocker</text>
+<text x="24.0" y="222" fill="#6C7086">&#160;&#160;&#160;[&#160;]&#160;Google&#160;Chrome&#160;&#160;&#160;&#160;&#160;&#160;&#160;Browser&#160;&#160;Google&#x27;s&#160;browser</text>
+<text x="24.0" y="244" fill="#6C7086">&#160;&#160;&#160;[&#160;]&#160;Firefox&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Browser&#160;&#160;Mozilla&#x27;s&#160;browser</text>
+<text x="24.0" y="266" fill="#CDD6F4">&#160;&#160;&#160;[x]&#160;Discord&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Chat&#160;&#160;&#160;&#160;&#160;voice&#160;and&#160;text&#160;chat</text>
+<text x="24.0" y="288" fill="#CDD6F4">&#160;&#160;&#160;[x]&#160;7-Zip&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Utility&#160;&#160;zip,&#160;7z&#160;and&#160;rar&#160;archives</text>
+<text x="24.0" y="310" fill="#6C7086">&#160;&#160;&#160;[&#160;]&#160;ShareX&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Utility&#160;&#160;screenshots&#160;and&#160;screen&#160;recording</text>
+<text x="24.0" y="332" fill="#94E2D5">&#160;&gt;&#160;[&#160;]&#160;VLC&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Media&#160;&#160;&#160;&#160;plays&#160;any&#160;video&#160;or&#160;audio&#160;file</text>
+<text x="24.0" y="354" fill="#CDD6F4">&#160;&#160;&#160;[x]&#160;Steam&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Gaming&#160;&#160;&#160;game&#160;store&#160;and&#160;launcher</text>
+<text x="24.0" y="376" fill="#CDD6F4">&#160;&#160;&#160;[x]&#160;VS&#160;Code&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;Dev&#160;&#160;&#160;&#160;&#160;&#160;code&#160;editor</text>
+<text x="24.0" y="398" fill="#6C7086">&#160;&#160;&#160;[&#160;]&#160;Visual&#160;Studio&#160;2026&#160;&#160;Dev&#160;&#160;&#160;&#160;&#160;&#160;Community&#160;edition,&#160;pick&#160;workloads&#160;in&#160;its&#160;installer</text>
+<text x="24.0" y="420" fill="#6C7086">&#160;&#160;&#160;[&#160;]&#160;JetBrains&#160;Toolbox&#160;&#160;&#160;Dev&#160;&#160;&#160;&#160;&#160;&#160;installs&#160;and&#160;updates&#160;IntelliJ,&#160;Rider,&#160;PyCharm&#160;and&#160;more</text>
+</g></svg>

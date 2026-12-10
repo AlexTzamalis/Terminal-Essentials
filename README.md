@@ -1,100 +1,73 @@
+<div align="center">
+
 # Terminal Essentials
 
-One command that turns a fresh Windows machine into a fast, good-looking dev terminal:
-PowerShell 7, Windows Terminal (Catppuccin Mocha), a smart prompt, modern CLI tools, Git and Claude Code, all configured.
+**Set up a new Windows PC in one command.**<br>
+Pick your apps, then get PowerShell 7, a themed Windows Terminal, modern CLI tools, Git and Claude Code, all configured.
+
+[![CI](https://github.com/AlexTzamalis/Terminal-Essentials/actions/workflows/ci.yml/badge.svg)](https://github.com/AlexTzamalis/Terminal-Essentials/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/AlexTzamalis/Terminal-Essentials?color=cba6f7)](https://github.com/AlexTzamalis/Terminal-Essentials/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-89b4fa)](LICENSE)
+![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-94e2d5)
+
+<img src="docs/assets/menu.svg" alt="The app picker: a checklist of browsers, chat, utilities, media, gaming and developer apps" width="760">
+
+</div>
+
+## Install
+
+Open **PowerShell** and run:
 
 ```powershell
 irm https://raw.githubusercontent.com/AlexTzamalis/Terminal-Essentials/main/install.ps1 | iex
 ```
 
-Run it from any PowerShell window (Windows PowerShell 5.1 is fine on a fresh machine). A menu lets you pick what to set up:
+No terminal? Download **`setup.cmd`** from the [latest release](https://github.com/AlexTzamalis/Terminal-Essentials/releases/latest) and double-click it.
 
-```
-  [x] PowerShell 7   latest PowerShell (the terminal setup runs on it)
-  [x] Terminal       theme, Nerd Font, prompt, folder dropdowns, CLI tools, shortcuts
-  [x] Git            Git + GitHub CLI, nicer diffs, sensible defaults
-  [x] Claude Code    Claude Code + status line, notifications, /commit
-```
+A menu lets you pick what to set up. Anything already installed and up to date is left alone, so it is safe to run again.
 
-`Up/Down` move, `Space` toggle, `A` all/none, `Enter` start.
+## What you get
 
-> **Private repo?** The one-liner needs the repo to be public. While it is private, use the GitHub CLI:
-> ```powershell
-> gh repo clone AlexTzamalis/Terminal-Essentials; .\Terminal-Essentials\install.ps1
-> ```
-
-## What it does
-
-Everything is checked first. Missing tools are installed, tools older than the minimum version are upgraded, and anything already fine is left alone. Every file it changes is backed up as `*.bak-<timestamp>`, and running it again is safe (unchanged files stay untouched).
-
-| Component | Installs (if missing / too old) | Configures |
-|---|---|---|
-| **PowerShell 7** | Latest PowerShell 7 (winget, scoop fallback) | Runs the rest of the setup inside it |
-| **Terminal** | Windows Terminal, Hack Nerd Font, scoop, starship, zoxide, fzf, eza, bat, ripgrep, fd, lazygit, delta, PSReadLine, PSFzf | Catppuccin Mocha theme, **Projects** and **Claude** dropdowns in the new-tab menu, prompt, shell profile with shortcuts, lazygit theme |
-| **Git** | Git, GitHub CLI | Asks for name/email if missing, `main` default branch, prune on fetch, auto upstream on push, zdiff3 conflicts, delta diffs |
-| **Claude Code** | Claude Code (official installer), Node.js LTS | Status line, Windows notifications when Claude finishes or needs you, `/commit` command |
-
-### Minimum versions
-
-| Tool | Min | | Tool | Min |
-|---|---|---|---|---|
-| PowerShell | 7.4 | | bat | 0.25 |
-| Windows Terminal | 1.18 | | ripgrep | 14.0 |
-| Git | 2.35 | | fd | 9.0 |
-| Node.js | 18 | | lazygit | 0.40 |
-| starship | 1.20 | | delta | 0.18 |
-| zoxide | 0.9 | | PSReadLine | 2.3 |
-| fzf | 0.50 | | PSFzf | 2.5 |
-| eza | 0.18 | | | |
-
-Tools installed some other way (not scoop) that are too old get a warning with their path instead of a second copy.
-
-## Options
-
-```powershell
-# pick components without the menu
-.\install.ps1 -Components Terminal,Git
-# everything, no questions
-.\install.ps1 -All -Yes
-# only check versions and write configs, install nothing
-.\install.ps1 -SkipInstall
-# try it out: write every config into a test folder
-.\install.ps1 -SandboxRoot C:\temp\te-test -All -Yes
-```
-
-With the one-liner, pass options like this:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/AlexTzamalis/Terminal-Essentials/main/install.ps1))) -Components Terminal -Yes
-```
-
-## After installing
-
-Open a **new** Windows Terminal window and type `cheats` for every shortcut. The highlights:
-
-| Shortcut | What it does |
+| | |
 |---|---|
-| `go` / `Ctrl+G` | Menu of your project folders (type to filter, Right to step into subfolders) |
-| `go star`, `go cpp voxel` | Jump to a bookmark, or a subfolder of one |
-| `z <word>` | Jump to any folder you visited before |
-| `Ctrl+T` / `Ctrl+R` / `Alt+C` | Fuzzy find a file / history / folder |
-| `fe`, `frg <text>` | Find a file or text and open it in VS Code |
-| `ll`, `lt`, `cat` | Listing with icons and git status, tree view, syntax highlighting |
-| `gs gd ga gc gp gl lg` | Git status, diff, add, commit, push, log, lazygit |
-| `gcn "msg"` | Numbered commit `[#NNN]: msg` |
-| `cla star -c` | Start Claude Code in a project (and continue the last chat) |
-| `jdk 21`, `gw build` | Switch Java for this tab, run the Gradle wrapper from anywhere |
-| `ports`, `killport 8080` | Who is listening, free a port |
-| `Ctrl+Shift+Space` | New-tab menu with the Projects and Claude folders |
+| **Apps** | Brave, Chrome, Firefox, Discord, 7-Zip, ShareX, VLC, Steam, VS Code, Visual Studio 2026, JetBrains Toolbox. You pick which ones. |
+| **Terminal** | Catppuccin theme, Nerd Font, Starship prompt, project folders in the new-tab menu, fzf, zoxide, eza, bat, ripgrep, fd, lazygit |
+| **Git** | Git, GitHub CLI, delta diffs, sensible defaults |
+| **Claude Code** | Claude Code with a status line, desktop notifications and a `/commit` command |
+| **PowerShell 7** | The latest PowerShell, which everything above runs on |
 
-## Customize
+After the Terminal setup, open a new Windows Terminal window and type `cheats` to see every shortcut.
 
-- **Folders:** `go add <name>` bookmarks the current folder, `go edit` opens `~/.go-folders.json`. Each entry can have a `label`, `icon` (Segoe Fluent code like `E943`), `color` and `claude: true/false`. Run the installer again to refresh the Terminal dropdowns.
-- **Prompt:** `~/.config/starship.toml`
-- **Shell:** `Documents\PowerShell\terminal-essentials\profile.ps1` (replaced on re-install; put your own additions in `Documents\PowerShell\profile.ps1` below the loader line).
-- **Turn it off for one session:** `$env:TERMINAL_ESSENTIALS_OFF = 1; pwsh`
-- **Notifications always (even while a terminal is focused):** set the user environment variable `CLAUDE_NOTIFY_ALWAYS=1`.
+## Without the menu
 
-## Undo
+```powershell
+.\install.ps1 -Apps brave,discord,7zip,vscode -Yes   # just these apps
+.\install.ps1 -Components Terminal,Git -Yes          # just these parts
+.\install.ps1 -All -Yes -Apps 7zip                   # everything, no questions
+```
 
-Every changed file has a `*.bak-<timestamp>` copy next to it: Windows Terminal `settings.json`, `~/.claude/settings.json`, your profile, `starship.toml`. Restore the one you want, or remove the two loader lines from `Documents\PowerShell\profile.ps1` to turn off the shell part. Tools can be removed with `scoop uninstall <name>`.
+From the one-liner, pass the same options like this:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/AlexTzamalis/Terminal-Essentials/main/install.ps1))) -Apps brave,7zip -Yes
+```
+
+All options, app keys and pinning a version: [docs/options.md](docs/options.md)
+
+## Safe by default
+
+- Checks versions first. It installs or upgrades only what is missing or too old.
+- Backs up every file it changes as `*.bak-<timestamp>`. See [undo](docs/configuration.md#undo).
+- Installs from official sources only: winget, Scoop and the PowerShell Gallery.
+- `-SandboxRoot <folder>` writes every config into a test folder and installs nothing.
+
+## Docs
+
+- [Shortcuts and commands](docs/shortcuts.md)
+- [Options](docs/options.md)
+- [Configuration and undo](docs/configuration.md)
+- [Contributing](CONTRIBUTING.md), which covers adding an app
+
+## License
+
+[MIT](LICENSE)
