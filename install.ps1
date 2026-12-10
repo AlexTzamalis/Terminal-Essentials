@@ -145,12 +145,12 @@ function ConvertTo-Version([string]$Text) {
     $null
 }
 
-function Find-Command([string]$Name) {
+function Find-Exe([string]$Name) {
     Get-Command $Name -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
 }
 
 function Get-ToolVersion([string]$Exe, [string]$Arg = '--version') {
-    $cmd = Find-Command $Exe
+    $cmd = Find-Exe $Exe
     if (-not $cmd) { return $null }
     try { $out = & $cmd.Source $Arg 2>&1 | Out-String } catch { return $null }
     ConvertTo-Version $out
@@ -174,7 +174,7 @@ function Test-Admin {
 
 # ================================================================== install helpers
 function Invoke-Winget([string]$Id, [switch]$Upgrade) {
-    if ($SkipInstall -or -not (Find-Command winget)) { return $false }
+    if ($SkipInstall -or -not (Find-Exe winget)) { return $false }
     $verb = 'install'
     if ($Upgrade) { $verb = 'upgrade' }
     Write-Info "winget $verb $Id"
@@ -187,7 +187,7 @@ function Invoke-Winget([string]$Id, [switch]$Upgrade) {
 }
 
 function Install-Scoop {
-    if (Find-Command scoop) { return $true }
+    if (Find-Exe scoop) { return $true }
     if (Test-Path "$HOME\scoop\shims\scoop.ps1") { Update-SessionPath; return $true }
     if ($SkipInstall) { return $false }
     Write-Info 'Installing scoop (user-level package manager, no admin needed)'
@@ -221,7 +221,7 @@ function Confirm-Tool([hashtable]$Tool, [string]$Area = 'Terminal') {
     if (-not (Install-Scoop)) { Add-Report $Area $Tool.App 'failed' 'scoop is not available'; return }
     if ($Tool.Bucket) { Confirm-ScoopBucket $Tool.Bucket }
     if ($ver -and -not (Test-ScoopApp $Tool.App)) {
-        Add-Report $Area $Tool.App 'warning' "v$ver is older than v$min and wasn't installed by scoop. Update it yourself: $((Find-Command $Tool.Exe).Source)"
+        Add-Report $Area $Tool.App 'warning' "v$ver is older than v$min and wasn't installed by scoop. Update it yourself: $((Find-Exe $Tool.Exe).Source)"
         return
     }
     if ($ver) { Invoke-Scoop @('update', $Tool.App) | Out-Null } else { Invoke-Scoop @('install', $Tool.App) | Out-Null }
@@ -235,7 +235,7 @@ function Confirm-Tool([hashtable]$Tool, [string]$Area = 'Terminal') {
 function Confirm-ScoopBucket([string]$Bucket) {
     $buckets = @(Get-ChildItem "$HOME\scoop\buckets" -Directory -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Name)
     if ($buckets -contains $Bucket) { return }
-    if (-not (Find-Command git)) { Invoke-Scoop @('install', 'git') | Out-Null }
+    if (-not (Find-Exe git)) { Invoke-Scoop @('install', 'git') | Out-Null }
     Invoke-Scoop @('bucket', 'add', $Bucket) | Out-Null
 }
 
@@ -359,7 +359,7 @@ function Get-Payload {
         Expand-Archive -Path $zip -DestinationPath $tmp -Force -ErrorAction Stop
         $dir = Get-ChildItem $tmp -Directory | Select-Object -First 1
     } catch {
-        if (Find-Command gh) {
+        if (Find-Exe gh) {
             Write-Info 'Public download failed, trying the GitHub CLI (private repo)'
             & gh repo clone "$RepoOwner/$RepoName" (Join-Path $tmp 'repo') -- --depth 1 --branch $Ref 2>&1 | Out-Null
             $dir = Get-Item (Join-Path $tmp 'repo') -ErrorAction SilentlyContinue
@@ -374,7 +374,7 @@ function Get-Payload {
 
 # ================================================================== component menu
 function Get-PwshVersion {
-    $cmd = Find-Command pwsh
+    $cmd = Find-Exe pwsh
     if (-not $cmd) { return $null }
     try { ConvertTo-Version (& $cmd.Source -NoProfile -NonInteractive -Command '$PSVersionTable.PSVersion.ToString()' 2>$null | Select-Object -Last 1) } catch { $null }
 }
@@ -543,7 +543,7 @@ function Confirm-PowerShell([bool]$Upgrade) {
     }
     Write-Info 'Installing PowerShell 7 (Windows may ask for permission)'
     $ok = Invoke-Winget 'Microsoft.PowerShell' -Upgrade:([bool]$ver)
-    if (-not $ok -and -not (Find-Command pwsh)) {
+    if (-not $ok -and -not (Find-Exe pwsh)) {
         if (Install-Scoop) { Invoke-Scoop @('install', 'pwsh') | Out-Null }
     }
     Update-SessionPath
@@ -595,7 +595,7 @@ function Confirm-WindowsTerminal {
     $ver = $null
     try { $ver = ConvertTo-Version ((Get-AppxPackage Microsoft.WindowsTerminal -ErrorAction SilentlyContinue | Select-Object -First 1).Version) } catch {}
     if (-not $ver) {
-        $wt = Find-Command wt
+        $wt = Find-Exe wt
         if ($wt) { $ver = ConvertTo-Version $wt.Version.ToString() }
     }
     $min = [version]$Min.WindowsTerminal
@@ -604,7 +604,7 @@ function Confirm-WindowsTerminal {
         Add-Report 'Terminal' 'Windows Terminal' 'warning' ("$(if ($ver) { "v$ver is older than v$min" } else { 'not found' }) (-SkipInstall)")
         return $ver
     }
-    $ok = Invoke-Winget 'Microsoft.WindowsTerminal' -Upgrade:([bool]$ver)
+    [void](Invoke-Winget 'Microsoft.WindowsTerminal' -Upgrade:([bool]$ver))
     $new = $null
     try { $new = ConvertTo-Version ((Get-AppxPackage Microsoft.WindowsTerminal -ErrorAction SilentlyContinue | Select-Object -First 1).Version) } catch {}
     if ($new -and $new -ge $min) {
@@ -621,7 +621,7 @@ function Confirm-PSModule([string]$Name, [string]$MinVersion) {
     $have = Get-Module -ListAvailable $Name | Sort-Object Version -Descending | Select-Object -First 1
     if ($have -and $have.Version -ge [version]$MinVersion) { Add-Report 'Terminal' $Name 'ok' "v$($have.Version)"; return }
     if ($SkipInstall) { Add-Report 'Terminal' $Name 'warning' 'missing or old (-SkipInstall)'; return }
-    $pwsh = Find-Command pwsh
+    $pwsh = Find-Exe pwsh
     if (-not $pwsh) { Add-Report 'Terminal' $Name 'failed' 'needs PowerShell 7'; return }
     $cmd = "Install-Module $Name -Scope CurrentUser -Force -AllowClobber -SkipPublisherCheck -Repository PSGallery -ErrorAction Stop"
     & $pwsh.Source -NoProfile -NonInteractive -Command $cmd 2>&1 | Out-Null
@@ -720,7 +720,7 @@ function Update-WindowsTerminal([object]$P, [object[]]$Marks, [version]$WtVersio
             # --- PowerShell 7 as the default tab
             $pwshGuid = '{574e775e-4f2a-5b96-ac1e-a2962a402336}'
             $winPsGuid = '{61c54bbd-c2c6-5271-96e7-009a87ff44bf}'
-            if ((Find-Command pwsh) -and ((Get-Prop $s 'defaultProfile') -in @($null, $winPsGuid))) { Set-Prop $s 'defaultProfile' $pwshGuid }
+            if ((Find-Exe pwsh) -and ((Get-Prop $s 'defaultProfile') -in @($null, $winPsGuid))) { Set-Prop $s 'defaultProfile' $pwshGuid }
 
             # --- one profile per bookmark (Projects) and per project (Claude)
             $ours = New-Object System.Collections.ArrayList
@@ -881,7 +881,7 @@ function Invoke-GitComponent([object]$P) {
 }
 
 function Set-DeltaPager {
-    if (-not (Find-Command git) -or -not (Find-Command delta)) { return }
+    if (-not (Find-Exe git) -or -not (Find-Exe delta)) { return }
     $pager = Invoke-GitConfig @('--get', 'core.pager')
     if ($pager -and $pager -ne 'delta') { Add-Report 'Git' 'delta diffs' 'skipped' "(you use core.pager '$pager')"; return }
     Invoke-GitConfig @('core.pager', 'delta')
@@ -925,7 +925,7 @@ function Invoke-ClaudeComponent([object]$P) {
         else { Add-Report 'Claude' 'Claude Code' 'failed' 'install failed (see https://code.claude.com)' }
     } else {
         Write-Info 'Checking for a Claude Code update'
-        $cmd = Find-Command claude
+        $cmd = Find-Exe claude
         & $cmd.Source update 2>&1 | Out-Null
         $new = Get-ToolVersion claude
         if ($new -and $new -gt $claude) { Add-Report 'Claude' 'Claude Code' 'updated' "v$claude -> v$new" }
@@ -972,7 +972,7 @@ function Invoke-AppsComponent([string[]]$AppKeys) {
     Write-Title 'Apps'
     if (-not $AppKeys -or -not $AppKeys.Count) { Add-Report 'Apps' 'apps' 'skipped' '(none picked; pass -Apps brave,7zip,...)'; return }
     $catalog = Get-AppCatalog
-    if (-not $SkipInstall -and -not (Find-Command winget)) {
+    if (-not $SkipInstall -and -not (Find-Exe winget)) {
         Add-Report 'Apps' 'winget' 'failed' 'not found. Install "App Installer" from the Microsoft Store, then run this again'
         return
     }
@@ -1004,13 +1004,14 @@ function Show-Summary {
         Write-Host ("  {0,-9} {1,-26} {2,-10} {3}" -f $row.Area, $row.Item, $row.Status, $row.Detail) -ForegroundColor $color
     }
     $bad = @($script:Report | Where-Object { $_.Status -eq 'failed' }).Count
+    $script:FailCount = $bad
     $warn = @($script:Report | Where-Object { $_.Status -eq 'warning' }).Count
     Write-Host ''
     if ($bad) { Write-Host "  Done with $bad failure(s) and $warn warning(s). Fix those and run the installer again (it's safe to re-run)." -ForegroundColor Yellow }
     elseif ($warn) { Write-Host "  Done with $warn warning(s)." -ForegroundColor Yellow }
     else { Write-Host '  All done.' -ForegroundColor Green }
     if ($script:Selected -contains 'Terminal') { Write-Host '  Next: open a NEW Windows Terminal window, then type  cheats  to see every shortcut.' -ForegroundColor White }
-    if (Find-Command gh) {
+    if (Find-Exe gh) {
         & gh auth status 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { Write-Host '        GitHub CLI: run  gh auth login' -ForegroundColor White }
     }
@@ -1029,7 +1030,7 @@ function Invoke-Stage2 {
     }
     $selected = $script:Selected
     if ($selected -contains 'Git') { Invoke-GitComponent $P }
-    $withClaude = ($selected -contains 'Claude') -or [bool](Find-Command claude)
+    $withClaude = ($selected -contains 'Claude') -or [bool](Find-Exe claude)
     if ($selected -contains 'Terminal') { Invoke-TerminalComponent $P $withClaude }
     if ($selected -contains 'Claude') { Invoke-ClaudeComponent $P }
     if ($selected -contains 'Git' -or $selected -contains 'Terminal') { $script:GitConfigFile = $P.GitConfig; Set-DeltaPager }
@@ -1053,6 +1054,7 @@ if ($Stage2) {
     $script:AppKeys = @()
     if ($Apps) { $script:AppKeys = @(ConvertTo-AppList $Apps (Get-AppCatalog)) }
     Invoke-Stage2
+    if ($script:FailCount) { exit 1 }
     return
 }
 
@@ -1100,14 +1102,14 @@ if (-not $SandboxRoot) {
 Write-Title 'PowerShell 7'
 $needPwsh = ($script:Selected -contains 'PowerShell') -or ($script:Selected -contains 'Terminal')
 $note = ''
-if ($needPwsh -or (Find-Command pwsh)) {
+if ($needPwsh -or (Find-Exe pwsh)) {
     $note = Confirm-PowerShell ($script:Selected -contains 'PowerShell')
     $parts = $note.Split('|', 2)
     $color = switch ($parts[0]) { 'failed' { 'Red' } 'warning' { 'Yellow' } default { 'Green' } }
     Write-Host "    PowerShell 7 $($parts[0]) $($parts[1])" -ForegroundColor $color
 }
 
-$pwsh = Find-Command pwsh
+$pwsh = Find-Exe pwsh
 $switches = @()
 if ($Yes) { $switches += '-Yes' }
 if ($SkipInstall) { $switches += '-SkipInstall' }
@@ -1117,7 +1119,9 @@ if ($script:AppKeys.Count) { $switches += '-Apps'; $switches += ($script:AppKeys
 if ($pwsh -and $PSVersionTable.PSVersion.Major -lt 7) {
     # Continue inside PowerShell 7 so its modules and profile get set up for it.
     & $pwsh.Source -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'install.ps1') -Stage2 -Root $Root -Components ($script:Selected -join ',') @switches
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
 } else {
     $Stage1Note = $note
     Invoke-Stage2
+    if ($script:FailCount) { exit 1 }
 }
