@@ -1055,7 +1055,7 @@ if ($Stage2) {
     if ($Apps) { $script:AppKeys = @(ConvertTo-AppList $Apps (Get-AppCatalog)) }
     Invoke-Stage2
     if ($script:FailCount) { exit 1 }
-    return
+    exit 0
 }
 
 # ---------- stage 1: runs in whatever PowerShell started us
@@ -1071,7 +1071,7 @@ try {
     if ($Components) { $parsedComponents = @(ConvertTo-ComponentList $Components) }
 } catch {
     Write-Host "  $($_.Exception.Message)" -ForegroundColor Red
-    return
+    exit 1
 }
 
 if ($All) { $script:Selected = $ComponentNames }
@@ -1125,3 +1125,4 @@ if ($pwsh -and $PSVersionTable.PSVersion.Major -lt 7) {
     Invoke-Stage2
     if ($script:FailCount) { exit 1 }
 }
+exit 0
