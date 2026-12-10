@@ -334,7 +334,7 @@ function New-StableGuid([string]$Seed) {
 # ================================================================== payload (repo files)
 function Get-Payload {
     foreach ($candidate in @($Root, $PSScriptRoot)) {
-        if ($candidate -and (Test-Path (Join-Path $candidate 'files'))) { return (Resolve-Path $candidate).Path }
+        if ($candidate -and (Test-Path (Join-Path $candidate 'config'))) { return (Resolve-Path $candidate).Path }
     }
     $tmp = Join-Path ([IO.Path]::GetTempPath()) "terminal-essentials-$Stamp"
     New-Item -ItemType Directory -Force -Path $tmp | Out-Null
@@ -352,7 +352,7 @@ function Get-Payload {
             $dir = Get-Item (Join-Path $tmp 'repo') -ErrorAction SilentlyContinue
         }
     }
-    if (-not $dir -or -not (Test-Path (Join-Path $dir.FullName 'files'))) {
+    if (-not $dir -or -not (Test-Path (Join-Path $dir.FullName 'config'))) {
         throw "Could not download $RepoOwner/$RepoName. If the repo is private: install GitHub CLI, run 'gh auth login', then try again."
     }
     Get-ChildItem $dir.FullName -Recurse -File | Unblock-File
@@ -559,8 +559,8 @@ function Confirm-PSModule([string]$Name, [string]$MinVersion) {
 function Install-Profile([object]$P) {
     $dir = Join-Path $P.Docs 'PowerShell'
     $teDir = Join-Path $dir 'terminal-essentials'
-    Install-PayloadFile 'Terminal' 'files\powershell\profile.ps1' (Join-Path $teDir 'profile.ps1') 'shell profile'
-    Install-PayloadFile 'Terminal' 'files\powershell\go.ps1' (Join-Path $teDir 'go.ps1') 'go folder jumper'
+    Install-PayloadFile 'Terminal' 'config\powershell\profile.ps1' (Join-Path $teDir 'profile.ps1') 'shell profile'
+    Install-PayloadFile 'Terminal' 'config\powershell\go.ps1' (Join-Path $teDir 'go.ps1') 'go folder jumper'
 
     # Move an older hand-made copy of this setup out of the way (it would load twice).
     $hostProfile = Join-Path $dir 'Microsoft.PowerShell_profile.ps1'
@@ -591,7 +591,7 @@ function Install-Profile([object]$P) {
 
 function Get-Bookmarks([object]$P) {
     $global:GoBookmarkFile = Join-Path $P.Home '.go-folders.json'
-    . (Join-Path $Root 'files\powershell\go.ps1')
+    . (Join-Path $Root 'config\powershell\go.ps1')
     $isNew = -not (Test-Path $global:GoBookmarkFile)
     $marks = @(Get-GoBookmarks)
     $s = 'ok'
@@ -606,7 +606,7 @@ function Update-WindowsTerminal([object]$P, [object[]]$Marks, [version]$WtVersio
         if (Test-Path (Split-Path $P.WTCreate -Parent)) { $targets = @($P.WTCreate) }
         else { Add-Report 'Terminal' 'Windows Terminal settings' 'skipped' '(open Windows Terminal once, then run this again)'; return }
     }
-    $palette = Get-Content (Join-Path $Root 'files\windows-terminal\catppuccin-mocha.json') -Raw -ErrorAction Stop | ConvertFrom-Json
+    $palette = Get-Content (Join-Path $Root 'config\windows-terminal\catppuccin-mocha.json') -Raw -ErrorAction Stop | ConvertFrom-Json
     $modern = (-not $WtVersion) -or ($WtVersion -ge [version]'1.21.0')
     $folderIcon = [string][char]0xE8B7
     $claudeIcon = [string][char]0xE99A
@@ -745,8 +745,8 @@ function Invoke-TerminalComponent([object]$P, [bool]$WithClaude) {
     Confirm-PSModule 'PSReadLine' $Min.PSReadLine
     Confirm-PSModule 'PSFzf' $Min.PSFzf
     Install-Profile $P
-    Install-PayloadFile 'Terminal' 'files\starship.toml' (Join-Path $P.Home '.config\starship.toml') 'starship prompt'
-    Install-PayloadFile 'Terminal' 'files\lazygit.yml' (Join-Path $P.LocalAppData 'lazygit\config.yml') 'lazygit theme'
+    Install-PayloadFile 'Terminal' 'config\starship.toml' (Join-Path $P.Home '.config\starship.toml') 'starship prompt'
+    Install-PayloadFile 'Terminal' 'config\lazygit.yml' (Join-Path $P.LocalAppData 'lazygit\config.yml') 'lazygit theme'
     $marks = Get-Bookmarks $P
     Update-WindowsTerminal $P $marks $wtVer $fontOk $WithClaude
 }
@@ -860,9 +860,9 @@ function Invoke-ClaudeComponent([object]$P) {
 
     # Files
     $dir = Join-Path $P.Home '.claude'
-    Install-PayloadFile 'Claude' 'files\claude\statusline.mjs' (Join-Path $dir 'statusline.mjs') 'status line'
-    Install-PayloadFile 'Claude' 'files\claude\hooks\notify.ps1' (Join-Path $dir 'hooks\notify.ps1') 'notification hook'
-    Install-PayloadFile 'Claude' 'files\claude\skills\commit\SKILL.md' (Join-Path $dir 'skills\commit\SKILL.md') '/commit command'
+    Install-PayloadFile 'Claude' 'config\claude\statusline.mjs' (Join-Path $dir 'statusline.mjs') 'status line'
+    Install-PayloadFile 'Claude' 'config\claude\hooks\notify.ps1' (Join-Path $dir 'hooks\notify.ps1') 'notification hook'
+    Install-PayloadFile 'Claude' 'config\claude\skills\commit\SKILL.md' (Join-Path $dir 'skills\commit\SKILL.md') '/commit command'
 
     # settings.json: add our pieces, keep everything else
     $settingsPath = Join-Path $dir 'settings.json'
