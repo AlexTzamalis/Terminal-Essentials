@@ -94,7 +94,7 @@ $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch {}
 
-$TEVersion = '1.0.0'
+$TEVersion = '1.1.0'
 $RepoOwner = 'AlexTzamalis'
 $RepoName = 'Terminal-Essentials'
 $ComponentNames = @('PowerShell', 'Terminal', 'Git', 'Claude', 'Apps')
@@ -173,12 +173,14 @@ function Test-Admin {
 }
 
 # ================================================================== install helpers
-function Invoke-Winget([string]$Id, [switch]$Upgrade) {
+function Invoke-Winget([string]$Id, [switch]$Upgrade, [string]$Custom) {
     if ($SkipInstall -or -not (Find-Exe winget)) { return $false }
     $verb = 'install'
     if ($Upgrade) { $verb = 'upgrade' }
+    $wargs = @($verb, '--id', $Id, '-e', '--source', 'winget', '--silent', '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+    if ($Custom) { $wargs += @('--custom', $Custom) }
     Write-Info "winget $verb $Id"
-    & winget $verb --id $Id -e --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity 2>&1 | Out-Null
+    & winget @wargs 2>&1 | Out-Null
     $code = $LASTEXITCODE
     $script:LastWingetCode = $code
     Update-SessionPath
@@ -397,7 +399,8 @@ function Get-ComponentStatus {
 # Checkbox list. Items are hashtables: Key, Label, Desc, Status, Checked.
 # Returns an object with Cancelled (Esc pressed) and Picked (keys of the checked items).
 function Show-CheckList([string]$Title, [object[]]$Items, [string]$EscHint = 'cancel') {
-    $checked = @($Items | ForEach-Object { [bool]$_.Checked })
+    $checked = @($Items | ForEach-Object { [bool]$_.Checked -and -not $_.Locked })
+    $locked = @($Items | ForEach-Object { [bool]$_.Locked })
     $labelWidth = 2 + ($Items | ForEach-Object { $_.Label.Length } | Measure-Object -Maximum).Maximum
     $pickedKeys = {
         $k = @()
@@ -405,20 +408,22 @@ function Show-CheckList([string]$Title, [object[]]$Items, [string]$EscHint = 'ca
         , $k
     }
 
-    $interactive = $true
-    try { if ([Console]::IsInputRedirected) { $interactive = $false } } catch { $interactive = $false }
-    if (-not $interactive) {
+    if (-not (Test-Interactive)) {
         Write-Host ''
         Write-Host "  $Title" -ForegroundColor White
         for ($i = 0; $i -lt $Items.Count; $i++) {
-            $mark = if ($checked[$i]) { '*' } else { ' ' }
+            $mark = if ($checked[$i]) { '*' } elseif ($locked[$i]) { '-' } else { ' ' }
             $state = ''
             if ($Items[$i].Status) { $state = "  ($($Items[$i].Status))" }
             Write-Host ("  {0,2}.{1} {2} {3}{4}" -f ($i + 1), $mark, $Items[$i].Label.PadRight($labelWidth), $Items[$i].Desc, $state)
         }
-        $answer = Read-Host '  Numbers (e.g. 1,2,4), Enter for the ones marked *, 0 for none'
+        $answer = Read-Line '  Numbers (e.g. 1,2,4), Enter for the ones marked *, 0 for none'
+        if ($null -eq $answer) {
+            Write-Host '  No input available. Pass your choices as options instead, e.g. -Components Terminal,Git -Apps brave,vlc -Yes' -ForegroundColor Yellow
+            return [pscustomobject]@{ Cancelled = $true; Picked = @() }
+        }
         if (-not $answer.Trim()) { return [pscustomobject]@{ Cancelled = $false; Picked = (& $pickedKeys) } }
-        $keys = @($answer -split '[,\s]+' | Where-Object { $_ -match '^\d+$' -and [int]$_ -ge 1 -and [int]$_ -le $Items.Count } | ForEach-Object { $Items[[int]$_ - 1].Key })
+        $keys = @($answer -split '[,\s]+' | Where-Object { $_ -match '^\d+$' -and [int]$_ -ge 1 -and [int]$_ -le $Items.Count -and -not $locked[[int]$_ - 1] } | ForEach-Object { $Items[[int]$_ - 1].Key })
         return [pscustomobject]@{ Cancelled = $false; Picked = $keys }
     }
 
@@ -431,18 +436,23 @@ function Show-CheckList([string]$Title, [object[]]$Items, [string]$EscHint = 'ca
     $lines = $Items.Count
     for ($i = 0; $i -lt $lines; $i++) { Write-Host '' }
     if ([Console]::CursorTop -lt $top + $lines) { $top = [Console]::CursorTop - $lines }
+    Clear-KeyBuffer
     try { [Console]::CursorVisible = $false } catch {}
     try {
         while ($true) {
             [Console]::SetCursorPosition(0, $top)
             $width = [Math]::Max(40, [Console]::WindowWidth - 1)
             for ($i = 0; $i -lt $Items.Count; $i++) {
-                $box = if ($checked[$i]) { '[x]' } else { '[ ]' }
+                $box = if ($locked[$i]) { '[-]' } elseif ($checked[$i]) { '[x]' } else { '[ ]' }
                 $pointer = if ($i -eq $index) { '>' } else { ' ' }
                 $line = " $pointer $box $($Items[$i].Label.PadRight($labelWidth))$($Items[$i].Desc)"
                 $state = ''
                 if ($Items[$i].Status) { $state = "  ($($Items[$i].Status))" }
-                if ($line.Length + $state.Length -gt $width) { $state = '' }
+                if ($state -and $line.Length + $state.Length -gt $width) {
+                    # keep the status (e.g. "installed, will skip") and shorten the description instead
+                    $room = $width - $state.Length
+                    if ($room -ge 30) { $line = $line.Substring(0, $room - 3) + '...' } else { $state = '' }
+                }
                 if ($line.Length -gt $width) { $line = $line.Substring(0, $width) }
                 $color = if ($i -eq $index) { 'Cyan' } elseif ($checked[$i]) { 'White' } else { 'DarkGray' }
                 Write-Host $line -ForegroundColor $color -NoNewline
@@ -452,8 +462,12 @@ function Show-CheckList([string]$Title, [object[]]$Items, [string]$EscHint = 'ca
             switch ($k.Key) {
                 'UpArrow' { $index = ($index - 1 + $Items.Count) % $Items.Count }
                 'DownArrow' { $index = ($index + 1) % $Items.Count }
-                'Spacebar' { $checked[$index] = -not $checked[$index] }
-                'A' { $all = -not (@($checked | Where-Object { $_ }).Count -eq $Items.Count); for ($i = 0; $i -lt $checked.Count; $i++) { $checked[$i] = $all } }
+                'Spacebar' { if (-not $locked[$index]) { $checked[$index] = -not $checked[$index] } }
+                'A' {
+                    $open = @(for ($i = 0; $i -lt $Items.Count; $i++) { if (-not $locked[$i]) { $i } })
+                    $all = -not (@($open | Where-Object { $checked[$_] }).Count -eq $open.Count)
+                    foreach ($i in $open) { $checked[$i] = $all }
+                }
                 'Enter' { return [pscustomobject]@{ Cancelled = $false; Picked = (& $pickedKeys) } }
                 'Escape' { return [pscustomobject]@{ Cancelled = $true; Picked = @() } }
             }
@@ -462,6 +476,9 @@ function Show-CheckList([string]$Title, [object[]]$Items, [string]$EscHint = 'ca
         try { [Console]::CursorVisible = $true } catch {}
     }
 }
+
+# Programs from the uninstall registry, Microsoft Store packages and registered Pythons (PEP 514).
+# Registry only, so it takes about a second and never calls winget.
 
 function Select-Components {
     $status = Get-ComponentStatus
@@ -485,18 +502,6 @@ function Get-AppCatalog {
 }
 
 # Display names of installed programs (fast: registry only, no winget call).
-function Get-InstalledAppNames {
-    $keys = @(
-        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
-        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
-        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*')
-    @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | ForEach-Object { [string]$_.DisplayName })
-}
-
-function Test-AppInstalled([object]$App, [string[]]$Names) {
-    [bool](@($Names | Where-Object { $_ -match $App.detect }).Count)
-}
-
 function ConvertTo-AppList([string[]]$List, [object[]]$Catalog) {
     $out = @()
     foreach ($item in @($List -split '[,\s]+' | Where-Object { $_ })) {
@@ -508,14 +513,202 @@ function ConvertTo-AppList([string[]]$List, [object[]]$Catalog) {
 }
 
 function Select-Apps([object[]]$Catalog) {
-    $names = Get-InstalledAppNames
+    $sw = Get-InstalledSoftware
     $items = @($Catalog | ForEach-Object {
+            $found = Find-InstalledApp $_ $sw
             $status = ''
-            if (Test-AppInstalled $_ $names) { $status = 'installed' }
-            @{ Key = $_.key; Label = $_.name; Desc = ('{0,-8} {1}' -f $_.category, $_.description); Status = $status; Checked = $false }
+            $isLocked = $false
+            if ($found) {
+                $status = 'installed, will skip'
+                if ($found.Version) { $status = "installed $($found.Version), will skip" }
+                $isLocked = $true
+            } elseif ($_.PSObject.Properties['python'] -and $sw.Pythons.Count) {
+                $status = 'you have Python ' + ((@($sw.Pythons | ForEach-Object { $_.Tag } | Sort-Object -Unique)) -join ', ')
+            }
+            @{ Key = $_.key; Label = $_.name; Desc = ('{0,-8} {1}' -f $_.category, $_.description); Status = $status; Checked = $false; Locked = $isLocked }
         })
     $r = Show-CheckList 'Which apps should be installed?' $items 'skip apps'
     $r.Picked
+}
+
+function Test-Interactive {
+    try { return -not [Console]::IsInputRedirected } catch { return $false }
+}
+
+# Drop keys that were typed or pasted before a prompt appeared. Without this, the newline at
+# the end of a pasted one-liner answers the first menu before you see it.
+
+function Clear-KeyBuffer {
+    try { while ([Console]::KeyAvailable) { [void][Console]::ReadKey($true) } } catch {}
+}
+
+# One line of input. Returns $null when there is no input at all (redirected and empty).
+
+function Read-Line([string]$Prompt) {
+    if (Test-Interactive) {
+        Clear-KeyBuffer
+        return (Read-Host $Prompt)
+    }
+    Write-Host "$($Prompt): " -NoNewline
+    $line = [Console]::In.ReadLine()
+    Write-Host $line
+    $line
+}
+
+function Test-NerdFont {
+    foreach ($hive in 'HKCU:', 'HKLM:') {
+        $props = Get-ItemProperty "$hive\Software\Microsoft\Windows NT\CurrentVersion\Fonts" -ErrorAction SilentlyContinue
+        if ($props -and @($props.PSObject.Properties.Name | Where-Object { $_ -like 'Hack Nerd Font*' }).Count) { return $true }
+    }
+    $false
+}
+
+# Checkbox list. Items are hashtables: Key, Label, Desc, Status, Checked, Locked (shown, can't be picked).
+# Returns an object with Cancelled (Esc pressed or no input) and Picked (keys of the checked items).
+
+function Get-InstalledSoftware {
+    $keys = @(
+        'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*')
+    $programs = @(Get-ItemProperty $keys -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName } | ForEach-Object {
+            $loc = [string]$_.InstallLocation
+            if (-not $loc -and $_.DisplayIcon) {
+                $icon = ([string]$_.DisplayIcon -split ',')[0].Trim('"')
+                if ($icon -notmatch '\\(Package Cache|Installer)\\') { $loc = Split-Path $icon -Parent }
+            }
+            [pscustomobject]@{ Name = [string]$_.DisplayName; Version = [string]$_.DisplayVersion; Location = $loc.TrimEnd('\') }
+        })
+    $store = @(Get-ChildItem 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages' -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName })
+    $pythons = @(foreach ($root in 'HKCU:\Software\Python\PythonCore', 'HKLM:\Software\Python\PythonCore', 'HKLM:\Software\WOW6432Node\Python\PythonCore') {
+            Get-ChildItem $root -ErrorAction SilentlyContinue | ForEach-Object {
+                $ip = Get-ItemProperty (Join-Path $_.PSPath 'InstallPath') -ErrorAction SilentlyContinue
+                $loc = ''
+                if ($ip) { $loc = [string]$ip.'(default)' }
+                $ver = [string](Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).Version
+                if ($loc) { [pscustomobject]@{ Tag = ($_.PSChildName -replace '-32$', ''); Version = $ver; Location = $loc.TrimEnd('\') } }
+            }
+        })
+    [pscustomobject]@{ Programs = $programs; Store = $store; Pythons = $pythons }
+}
+
+# The installed copy of a catalog app (Version, Location), or $null.
+
+function Find-InstalledApp([object]$App, [object]$Software) {
+    if ($App.PSObject.Properties['python']) {
+        $py = $Software.Pythons | Where-Object { $_.Tag -eq $App.python } | Select-Object -First 1
+        if ($py) {
+            $v = $py.Version
+            if (-not $v) { $v = $py.Tag }
+            return [pscustomobject]@{ Version = $v; Location = $py.Location }
+        }
+    }
+    $p = $Software.Programs | Where-Object { $_.Name -match $App.detect } | Select-Object -First 1
+    if ($p) { return $p }
+    if ($App.PSObject.Properties['store']) {
+        $s = $Software.Store | Where-Object { $_ -match $App.store } | Select-Object -First 1
+        if ($s) { return [pscustomobject]@{ Version = ($s -split '_')[1]; Location = 'Microsoft Store app' } }
+    }
+    $null
+}
+
+# Extra installer arguments. Python: only the first Python on this PC goes on PATH, so an
+# existing `python` keeps working as before; an older launcher never replaces a newer one.
+
+function Get-AppCustomArgs([object]$App) {
+    if (-not $App.PSObject.Properties['python']) { return '' }
+    $real = @(Get-Command python -CommandType Application -All -ErrorAction SilentlyContinue | Where-Object { $_.Source -notlike '*\WindowsApps\*' })
+    $a = @()
+    if ($App.PSObject.Properties['defaultOnPath'] -and $App.defaultOnPath -and -not $real.Count) { $a += 'PrependPath=1' } else { $a += 'PrependPath=0' }
+    if ((Find-Exe py) -and -not ($App.PSObject.Properties['defaultOnPath'] -and $App.defaultOnPath)) { $a += 'Include_launcher=0' }
+    $a -join ' '
+}
+
+# ================================================================== plan (stage 1)
+
+function Format-PlanPath([string]$Path, [int]$Max) {
+    if (-not $Path -or $Path.Length -le $Max) { return $Path }
+    $keep = [int](($Max - 3) / 2)
+    $Path.Substring(0, $keep) + '...' + $Path.Substring($Path.Length - ($Max - 3 - $keep))
+}
+
+# Everything that would be installed, updated or left alone, before anything changes.
+
+function Get-PlanRows([string[]]$Selected, [string[]]$AppKeys, [object[]]$Catalog) {
+    $rows = New-Object System.Collections.ArrayList
+    $add = { param($Item, $Action, $Version, $Where) [void]$rows.Add([pscustomobject]@{ Item = $Item; Action = $Action; Version = "$Version"; Where = "$Where" }) }
+    # $ScoopApp: the tool is updated through Scoop, so a copy installed another way is left alone.
+    $tool = {
+        param($Name, $Exe, $MinV, [string]$ScoopApp)
+        $v = Get-ToolVersion $Exe
+        $cmd = Find-Exe $Exe
+        $where = ''
+        if ($cmd) { $where = $cmd.Source }
+        if (-not $v) { & $add $Name 'install' '' '' }
+        elseif (-not $MinV -or $v -ge [version]$MinV) { & $add $Name 'keep' $v $where }
+        elseif ($ScoopApp -and -not (Test-ScoopApp $ScoopApp)) { & $add $Name 'outside' $v $where }
+        else { & $add $Name 'update' $v $where }
+    }
+
+    if ($Selected -contains 'PowerShell' -or $Selected -contains 'Terminal') {
+        $v = Get-PwshVersion
+        $cmd = Find-Exe pwsh
+        $where = ''
+        if ($cmd) { $where = $cmd.Source }
+        $latest = $null
+        if ($Selected -contains 'PowerShell') { $latest = Get-LatestPowerShellVersion }
+        if (-not $v) { & $add 'PowerShell 7' 'install' '' '' }
+        elseif ($v -lt [version]$Min.PowerShell -or ($latest -and $v -lt $latest)) { & $add 'PowerShell 7' 'update' $v $where }
+        else { & $add 'PowerShell 7' 'keep' $v $where }
+    }
+    if ($Selected -contains 'Terminal') {
+        $wt = $null
+        try { $wt = ConvertTo-Version ((Get-AppxPackage Microsoft.WindowsTerminal -ErrorAction SilentlyContinue | Select-Object -First 1).Version) } catch {}
+        if (-not $wt) { & $add 'Windows Terminal' 'install' '' '' }
+        elseif ($wt -lt [version]$Min.WindowsTerminal) { & $add 'Windows Terminal' 'update' $wt 'Microsoft Store app' }
+        else { & $add 'Windows Terminal' 'keep' $wt 'Microsoft Store app' }
+        if (Test-NerdFont) { & $add 'Hack Nerd Font' 'keep' '' 'Fonts' } else { & $add 'Hack Nerd Font' 'install' '' '' }
+        foreach ($t in $Tools) { & $tool $t.App $t.Exe $t.Min $t.App }
+    }
+    if ($Selected -contains 'Git') {
+        & $tool 'git' 'git' $Min.Git ''
+        & $tool 'GitHub CLI' 'gh' $null ''
+    }
+    if ($Selected -contains 'Claude') {
+        & $tool 'Node.js' 'node' $Min.Node ''
+        & $tool 'Claude Code' 'claude' $null ''
+    }
+    if ($AppKeys.Count) {
+        $sw = Get-InstalledSoftware
+        foreach ($key in $AppKeys) {
+            $app = $Catalog | Where-Object { $_.key -eq $key } | Select-Object -First 1
+            $found = Find-InstalledApp $app $sw
+            if ($found) { & $add $app.name 'skip' $found.Version $found.Location } else { & $add $app.name 'install' '' '' }
+        }
+    }
+    , $rows.ToArray()
+}
+
+function Show-Plan([object[]]$Rows) {
+    $width = 100
+    try { $width = [Math]::Max(60, [Console]::WindowWidth - 1) } catch {}
+    $groups = @(
+        @{ Action = @('keep', 'skip'); Title = 'Already on this PC, left as is'; Color = 'Gray' }
+        @{ Action = @('outside'); Title = 'Older than needed but installed another way, left alone (update it yourself)'; Color = 'Yellow' }
+        @{ Action = @('update'); Title = 'Will update'; Color = 'Cyan' }
+        @{ Action = @('install'); Title = 'Will install'; Color = 'Green' })
+    Write-Title 'Checked this PC'
+    foreach ($g in $groups) {
+        $list = @($Rows | Where-Object { $g.Action -contains $_.Action })
+        if (-not $list.Count) { continue }
+        Write-Host "    $($g.Title)" -ForegroundColor White
+        foreach ($r in $list) {
+            $head = '      {0,-20} {1,-15} ' -f $r.Item, $r.Version
+            Write-Host ($head + (Format-PlanPath $r.Where ($width - $head.Length))) -ForegroundColor $g.Color
+        }
+    }
+    if ($SandboxRoot) { Write-Note "Sandbox mode: nothing is installed, configs go to $SandboxRoot" }
+    else { Write-Info 'Config files that change are backed up first (*.bak-<time>).' }
 }
 
 # ================================================================== PowerShell 7 (stage 1)
@@ -556,13 +749,7 @@ function Confirm-PowerShell([bool]$Upgrade) {
 
 # ================================================================== Terminal component
 function Install-NerdFont([object]$P) {
-    $installed = $false
-    foreach ($hive in 'HKCU:', 'HKLM:') {
-        $key = "$hive\Software\Microsoft\Windows NT\CurrentVersion\Fonts"
-        $props = Get-ItemProperty $key -ErrorAction SilentlyContinue
-        if ($props -and @($props.PSObject.Properties.Name | Where-Object { $_ -like 'Hack Nerd Font*' }).Count) { $installed = $true }
-    }
-    if ($installed) { Add-Report 'Terminal' 'Hack Nerd Font' 'ok'; return $true }
+    if (Test-NerdFont) { Add-Report 'Terminal' 'Hack Nerd Font' 'ok'; return $true }
     if ($SkipInstall) { Add-Report 'Terminal' 'Hack Nerd Font' 'warning' 'missing (-SkipInstall), icons will show as boxes'; return $false }
     try {
         Write-Info 'Downloading Hack Nerd Font'
@@ -977,19 +1164,29 @@ function Invoke-AppsComponent([string[]]$AppKeys) {
         return
     }
     if (-not $SkipInstall -and -not (Test-Admin)) { Write-Info 'Some apps install for all users, so Windows may ask for permission.' }
-    $names = Get-InstalledAppNames
+    $sw = Get-InstalledSoftware
     $n = 0
     foreach ($key in $AppKeys) {
         $n++
         $app = $catalog | Where-Object { $_.key -eq $key } | Select-Object -First 1
-        if (Test-AppInstalled $app $names) { Add-Report 'Apps' $app.name 'ok' 'already installed'; continue }
+        $found = Find-InstalledApp $app $sw
+        if ($found) {
+            # Never reinstall over an existing copy: a second installer can break the first one.
+            $d = 'already installed'
+            if ($found.Version) { $d += " $($found.Version)" }
+            if ($found.Location) { $d += " ($($found.Location))" }
+            Add-Report 'Apps' $app.name 'skipped' $d
+            continue
+        }
         if ($SkipInstall) { Add-Report 'Apps' $app.name 'warning' 'not installed (-SkipInstall)'; continue }
         Write-Info "[$n/$($AppKeys.Count)] $($app.name)"
-        $ok = Invoke-Winget $app.winget
-        $names = Get-InstalledAppNames
+        $custom = Get-AppCustomArgs $app
+        $ok = Invoke-Winget $app.winget -Custom $custom
+        $sw = Get-InstalledSoftware
         $detail = ''
         if ($app.PSObject.Properties['note']) { $detail = $app.note }
-        if ($ok -or (Test-AppInstalled $app $names)) { Add-Report 'Apps' $app.name 'installed' $detail }
+        if ($app.PSObject.Properties['python'] -and $custom -match 'PrependPath=0') { $detail = "run it with py -$($app.python) (your python command is unchanged)" }
+        if ($ok -or (Find-InstalledApp $app $sw)) { Add-Report 'Apps' $app.name 'installed' $detail }
         else { Add-Report 'Apps' $app.name 'failed' "winget exit code $($script:LastWingetCode) (try: winget install --id $($app.winget) -e)" }
     }
 }
@@ -1084,10 +1281,15 @@ if ($script:Selected -contains 'Apps' -and -not $script:AppKeys.Count -and -not 
     $script:AppKeys = @(Select-Apps $catalog)
     if (-not $script:AppKeys.Count) { $script:Selected = @($script:Selected | Where-Object { $_ -ne 'Apps' }) }
 }
-if (-not $script:Selected.Count) { Write-Host '  Nothing selected.' -ForegroundColor Yellow; return }
-Write-Host ''
-Write-Host "  Setting up: $($script:Selected -join ', ')" -ForegroundColor White
-if ($script:AppKeys.Count) { Write-Host "  Apps: $($script:AppKeys -join ', ')" -ForegroundColor White }
+if (-not $script:Selected.Count) { Write-Host '  Nothing selected.' -ForegroundColor Yellow; exit 0 }
+
+# Look first: show what is already here and what would change, then ask once.
+Write-Info 'Checking what is already on this PC...'
+Show-Plan (Get-PlanRows $script:Selected $script:AppKeys $catalog)
+if (-not $Yes) {
+    $answer = Read-Line '  Continue? [Y/n]'
+    if ($null -eq $answer -or $answer.Trim() -match '^(n|no)$') { Write-Host '  Cancelled. Nothing was changed.' -ForegroundColor Yellow; exit 0 }
+}
 
 # Scripts (profile, scoop) need to be allowed to run for this user.
 if (-not $SandboxRoot) {
