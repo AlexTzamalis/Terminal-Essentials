@@ -11,8 +11,8 @@
 #   Ctrl+G               open the menu from the prompt
 #
 # Bookmarks live in ~/.go-folders.json, one entry per folder:
-#   { "name": "star", "path": "C:\\Code\\Web\\StarCommander",
-#     "label": "Star Commander",  (optional: name shown in the Windows Terminal dropdown)
+#   { "name": "web", "path": "C:\\Code\\MyWebsite",
+#     "label": "My Website",     (optional: name shown in the Windows Terminal dropdown)
 #     "icon": "E774",             (optional: Segoe Fluent icon code for the dropdown)
 #     "color": "#B8702F",         (optional: tab color)
 #     "claude": true }            (optional: also list it in the Claude dropdown)

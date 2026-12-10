@@ -1,7 +1,7 @@
 "$schema" = 'https://starship.rs/config-schema.json'
 
 # Two-line prompt, Catppuccin Mocha colors.
-#  StarCommander   main !2 ?1   v22.1   took 4s
+#  my-app   main !2 ?1   v22.1   took 4s
 # ❯
 add_newline = true
 command_timeout = 1000

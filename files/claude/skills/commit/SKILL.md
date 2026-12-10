@@ -1,6 +1,6 @@
 ---
 name: commit
-description: Commit the current work with the next numbered commit message ([#NNN]: subject) and push it, following Alex's git rules.
+description: Commit the current work with the next numbered commit message ([#NNN]: subject) and push it.
 argument-hint: "[optional subject] [--no-push]"
 disable-model-invocation: true
 ---
